@@ -1,15 +1,17 @@
 package main;
 import java.io.*;
 import java.util.HashMap;
+import java.util.HashSet;
 
 public class AuthenticationManager 
 {
     private final HashMap<String, String> userDatabase = new HashMap<>(); 
+    private final HashSet<String> adminIPs = new HashSet<>();
 
     public int isAuthenticated(String clientIP, BufferedReader in, PrintWriter out) throws IOException 
     {
-        String admin_username = "admin";
-        String admin_password = "admin";
+        final String admin_username = "admin";
+        final String admin_password = "admin";
 
         if (userDatabase.containsKey(clientIP)) 
         {
@@ -17,20 +19,25 @@ public class AuthenticationManager
             String username = in.readLine();
             out.println(" Password required.");
             String password = in.readLine();
-            if(userDatabase.get(clientIP).equals(admin_username + ":" + admin_password))
+
+            String stored = userDatabase.get(clientIP);
+            if (stored != null && stored.equals(username + ":" + password))
             {
-                out.println(" Welcome Admin! You are now logged in.");
-                return 1;
-            }
-            if (userDatabase.get(clientIP).equals(username + ":" + password)) 
-            {
+                boolean isAdmin = adminIPs.contains(clientIP) || (admin_username.equals(username) && admin_password.equals(password));
+                if (isAdmin)
+                {
+                    out.println(" Welcome Admin! You are now logged in.");
+                    return 1;
+                }
                 return 0;
-            } else 
+            }
+            else 
             {
                 out.println(" Invalid username or password.");
                 return -1; 
             }
-        } else 
+        } 
+        else 
         {
             out.println("Welcome! Please register to continue.");
             out.println(" Enter a username:");
@@ -38,13 +45,16 @@ public class AuthenticationManager
 
             out.println(" Enter a password:");
             String password = in.readLine();
-            if (username == admin_username && password == admin_password)
-                {
-                    out.println(" Welcome Admin! You are now logged in.");
-                    userDatabase.put(clientIP, admin_username + ":" + admin_password);
-                    return 1;
-                }
+
             userDatabase.put(clientIP, username + ":" + password);
+
+            boolean isAdmin = admin_username.equals(username) && admin_password.equals(password);
+            if (isAdmin)
+            {
+                adminIPs.add(clientIP);
+                out.println(" Welcome Admin! You are now logged in.");
+                return 1;
+            }
 
             out.println(" Registration successful. You are now logged in.");
             return 0; 

@@ -10,12 +10,17 @@ import java.net.Socket;
 import java.util.HashMap;
 import java.util.Map;
 import main.FTPServer;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Arrays;
 
 public class ClientHandler implements Runnable {
     
     private Socket clientSocket;
     private PrintWriter out;      
     private static final Map<String, FTPCommand> commands = new HashMap<>();
+    private static final Set<String> ADMIN_COMMANDS = new HashSet<>(Arrays.asList("SHOW", "CWC"));
+    private boolean isAdmin = false;
     
     static {
         commands.put("LIST", new ListCommand());
@@ -55,7 +60,8 @@ public class ClientHandler implements Runnable {
                 out.println("Authentication failed. Goodbye.");
                 return;  // End this handler if auth fails
             }
-            ShowCommands.printHelp(out);// Show available commands
+            this.isAdmin = (authResult == 1);
+            ShowCommands.printHelp(out, this.isAdmin);// Show available commands
 
             String clientCommand;
             while ((clientCommand = in.readLine()) != null) {
@@ -65,6 +71,10 @@ public class ClientHandler implements Runnable {
                 String command = parts[0].toUpperCase();
                 String args = (parts.length > 1) ? parts[1] : null;
 
+                if (ADMIN_COMMANDS.contains(command) && !this.isAdmin) {
+                    out.println("Command '" + command + "' is admin-only.");
+                    continue;
+                }
 
                 FTPCommand ftpCommand = commands.get(command);
 

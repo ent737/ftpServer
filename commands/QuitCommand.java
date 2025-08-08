@@ -1,5 +1,6 @@
 package commands;
 import java.io.PrintWriter;
+import java.io.BufferedReader;
 
 public class QuitCommand implements FTPCommand {
     @Override
